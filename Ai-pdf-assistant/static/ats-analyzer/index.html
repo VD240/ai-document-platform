@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATS Resume Analyzer</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+    font-family: Arial, sans-serif;
+
+    background:
+        radial-gradient(
+            circle at 15% 15%,
+            rgba(0, 153, 255, 0.22),
+            transparent 35%
+        ),
+        radial-gradient(
+            circle at 85% 80%,
+            rgba(139, 92, 246, 0.25),
+            transparent 40%
+        ),
+        linear-gradient(
+            135deg,
+            #050816,
+            #101b3d,
+            #190d35,
+            #070b1f
+        );
+
+    background-attachment: fixed;
+    background-size: cover;
+
+    color: white;
+    min-height: 100vh;
+    padding: 30px 15px;
+}
+    
+        header {
+            text-align: center;
+            margin: 25px 0 35px;
+        }
+
+        header h1 {
+            color: #65d9ff;
+            margin-bottom: 12px;
+        }
+
+        header p {
+            color: #b5bfd8;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+        }
+
+        .panel {
+    background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.09),
+        rgba(255, 255, 255, 0.035)
+    );
+
+    border: 1px solid rgba(101, 217, 255, 0.22);
+    border-radius: 18px;
+    padding: 30px;
+    margin-bottom: 22px;
+
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.22);
+}
+
+        h2 {
+            color: #65d9ff;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        label {
+            display: block;
+            margin: 18px 0 10px;
+            color: #dce6ff;
+        }
+
+        input[type="file"],
+        textarea {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #35466e;
+            border-radius: 8px;
+            background: #080f27;
+            color: white;
+        }
+
+        textarea {
+            min-height: 160px;
+            resize: vertical;
+            font-family: Arial, sans-serif;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 22px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #2875ff, #8b5cf6);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .result {
+            display: none;
+            line-height: 1.7;
+        }
+
+        .back {
+            display: inline-block;
+            color: #65d9ff;
+            text-decoration: none;
+            margin-bottom: 25px;
+        }
+
+        footer {
+            text-align: center;
+            color: #8490ad;
+            margin-top: 35px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            .panel {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <a href="/" class="back">← Back to Home</a>
+
+        <header>
+            <h1>ATS Resume Analyzer</h1>
+            <p>Analyze your resume and improve job compatibility</p>
+        </header>
+
+        <section class="panel">
+
+            <h2>Upload Your Resume</h2>
+
+            <label for="resume">
+                Select Resume (PDF)
+            </label>
+
+            <input
+                type="file"
+                id="resume"
+                accept=".pdf,application/pdf"
+            >
+
+            <label for="jobDescription">
+                Paste Job Description
+            </label>
+
+            <textarea
+                id="jobDescription"
+                placeholder="Paste the job description here..."
+            ></textarea>
+
+            <button id="analyzeBtn">
+                Analyze My Resume
+            </button>
+
+        </section>
+
+        <section class="panel result" id="result">
+            <h2>ATS Analysis Report</h2>
+            <div id="report"></div>
+        </section>
+
+    </div>
+
+    <footer>
+        AI Document Platform | ATS Resume Analyzer
+    </footer>
+   <script>
+
+// 1. Get HTML elements
+
+const resumeInput = document.getElementById("resume");
+const jobDescription = document.getElementById("jobDescription");
+const analyzeBtn = document.getElementById("analyzeBtn");
+const result = document.getElementById("result");
+const report = document.getElementById("report");
+
+
+// 2. Handle Analyze button click
+
+analyzeBtn.addEventListener("click", async () => {
+
+    const file = resumeInput.files[0];
+    const job = jobDescription.value.trim();
+
+    if (!file) {
+        alert("Please upload your resume PDF.");
+        return;
+    }
+
+    if (!job) {
+        alert("Please paste the job description.");
+        return;
+    }
+
+    // 3. Prepare data for FastAPI
+
+    const formData = new FormData();
+
+    formData.append("file", file);
+    formData.append("job_description", job);
+
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = "Analyzing...";
+
+    try {
+
+        // 4. Send request to FastAPI
+
+        const response = await fetch(
+            "http://127.0.0.1:8000/analyze-resume",
+            {
+                method: "POST",
+                body: formData
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Analysis failed.");
+        }
+
+        // 5. Display ATS report
+
+        result.style.display = "block";
+
+        report.innerHTML = `
+            <h3>ATS Score: ${data.estimated_ats_score}/100</h3>
+
+            <p>Email Found: ${data.email_found ? "Yes" : "No"}</p>
+
+            <p>Phone Found: ${data.phone_found ? "Yes" : "No"}</p>
+
+            <h3>Resume Sections</h3>
+
+            ${Object.entries(data.sections).map(([name, found]) =>
+                `<p>${name}: ${found ? "Present" : "Missing"}</p>`
+            ).join("")}
+
+            <h3>Matched Keywords</h3>
+            <p>${data.matched_keywords.join(", ") || "None"}</p>
+
+            <h3>Missing Keywords</h3>
+            <p>${data.missing_keywords.join(", ") || "None"}</p>
+
+            <h3>Suggestions</h3>
+
+            ${data.suggestions.map(item =>
+                `<p>${item}</p>`
+            ).join("")}
+        `;
+
+    } catch (error) {
+
+        alert(error.message);
+
+    } finally {
+
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Analyze My Resume";
+
+    }
+
+});
+
+</script>
+</body>
+</html>

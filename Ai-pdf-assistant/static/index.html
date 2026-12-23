@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI PDF Assistant</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #070b1f;
+    --panel: rgba(18, 24, 60, 0.7);
+    --border: rgba(120, 140, 255, 0.25);
+    --blue: #2f8cff;
+    --purple: #8b3dff;
+    --cyan: #3ef0ff;
+    --text: #e9ecff;
+    --muted: #9aa3d6;
+  }
+.pdf-image {
+    margin: 0 auto 15px;
+    width: 100px;
+    height: 100px;
+    animation: float 3s ease-in-out infinite;
+}
+
+.pdf-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 0 15px rgba(62, 240, 255, 0.5));
+}
+  body {
+   
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background:
+        linear-gradient(rgba(5, 8, 30, 0.65), rgba(5, 8, 30, 0.75)),
+        url("/static/images/image.png") center / cover fixed;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+  
+
+  /* ---------- Animated background stars ---------- */
+  .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .stars span {
+    position: absolute; width: 2px; height: 2px; border-radius: 50%;
+    background: #fff; opacity: .6;
+    animation: twinkle 3s infinite ease-in-out;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: .15; transform: scale(1); }
+    50% { opacity: .9; transform: scale(1.8); }
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 24px 20px 40px; }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+    padding: 14px 22px; border: 1px solid var(--border); border-radius: 16px;
+    background: rgba(10, 14, 40, .6); backdrop-filter: blur(8px);
+    animation: slideDown .8s ease both;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 52px; height: 42px; }
+  .brand h1 {
+    font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 800;
+    background: linear-gradient(90deg, #fff 0%, var(--cyan) 50%, var(--purple) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tagline {
+    padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px;
+    font-size: .9rem; color: var(--muted);
+  }
+  .tagline b { color: #ffd34d; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    margin-top: 28px; position: relative;
+    border-radius: 24px; overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 0 60px rgba(70, 120, 255, .35);
+    animation: fadeUp 1s ease both .2s;
+  }
+  .hero img { width: 15%; display: block; }
+  .hero::after {
+    content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,.22), transparent);
+    animation: shine 4s infinite;
+  }
+  @keyframes shine { 0% { left: -60%; } 60%, 100% { left: 130%; } }
+
+  .hero-caption {
+    text-align: center; margin-top: 14px; color: var(--muted); font-size: .95rem;
+    animation: fadeUp 1s ease both .5s;
+  }
+
+  /* ---------- App section ---------- */
+  .section-title {
+    text-align: center; margin: 44px 0 24px;
+    font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800;
+    animation: fadeUp .9s ease both;
+  }
+  .section-title span {
+    background: linear-gradient(90deg, var(--blue), var(--purple));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  .grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 22px;
+    padding: 24px; backdrop-filter: blur(10px);
+    box-shadow: 0 10px 40px rgba(0,0,0,.35);
+    animation: fadeUp .9s ease both;
+    transition: transform .3s, box-shadow .3s;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 16px 50px rgba(80, 120, 255, .35); }
+  .card:nth-child(2) { animation-delay: .15s; }
+
+  .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .card-head .icon {
+    width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    animation: bob 2.5s ease-in-out infinite;
+    font-size: 1.4rem;
+  }
+  .card-head h2 { font-size: 1.25rem; }
+  .card-head p { color: var(--muted); font-size: .9rem; }
+
+  /* Upload zone */
+  .dropzone {
+    border: 2px dashed rgba(120, 160, 255, .5); border-radius: 18px;
+    padding: 30px 16px; text-align: center; cursor: pointer;
+    transition: background .3s, border-color .3s, transform .3s;
+  }
+  .dropzone:hover, .dropzone.drag {
+    background: rgba(47, 140, 255, .12); border-color: var(--cyan); transform: scale(1.02);
+  }
+  .pdf-badge {
+    display: inline-block; width: 62px; height: 74px; border-radius: 8px;
+    background: linear-gradient(180deg, #fff, #dfe6ff);
+    position: relative; margin-bottom: 10px;
+    animation: float 3s ease-in-out infinite;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4);
+  }
+  .pdf-badge::after {
+    content: "PDF"; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    background: #e53935; color: #fff; font-size: .7rem; font-weight: 800;
+    padding: 3px 7px; border-radius: 4px;
+  }
+  .dropzone p { color: var(--muted); font-size: .92rem; margin: 4px 0; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: none; cursor: pointer; color: #fff; font-weight: 700; font-size: 1rem;
+    padding: 13px 26px; border-radius: 999px;
+    background: linear-gradient(90deg, var(--blue), var(--purple));
+    box-shadow: 0 8px 22px rgba(90, 80, 255, .45);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 12px 30px rgba(90, 80, 255, .6); }
+  .btn:active { transform: scale(.97); }
+  .btn.full { width: 100%; margin-top: 16px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  .progress {
+    height: 8px; border-radius: 999px; background: rgba(255,255,255,.1);
+    margin-top: 16px; overflow: hidden; display: none;
+  }
+  .progress div {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--cyan), var(--blue));
+    transition: width .15s linear;
+  }
+
+  .status {
+    margin-top: 16px; padding: 14px 16px; border-radius: 14px;
+    border: 1px solid rgba(60, 230, 120, .5); background: rgba(40, 200, 100, .1);
+    display: none; animation: pop .5s ease both;
+  }
+  .status strong { color: #5cff98; }
+  .status small { color: var(--muted); display: block; margin-top: 4px; }
+
+  /* Ask section */
+  .ask-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ask-row input {
+    flex: 1; min-width: 200px; padding: 14px 18px; border-radius: 14px;
+    border: 1px solid var(--border); background: rgba(5, 8, 30, .7);
+    color: var(--text); font-size: 1rem; outline: none;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .ask-row input:focus { border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(62, 240, 255, .15); }
+  .ask-row input::placeholder { color: var(--muted); }
+
+  .answer-box {
+    margin-top: 18px; border: 1px solid var(--border); border-radius: 18px;
+    background: rgba(5, 8, 30, .6); padding: 18px; min-height: 180px;
+  }
+  .answer-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: 700; }
+  .bot-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #7fd8ff, #3a2a9e);
+    display: grid; place-items: center; font-size: 1.1rem;
+    box-shadow: 0 0 16px rgba(62, 240, 255, .6);
+    animation: glow 2s ease-in-out infinite;
+  }
+  .answer-text { color: #d8defc; line-height: 1.6; min-height: 60px; }
+  .placeholder { color: var(--muted); text-align: center; padding-top: 24px; }
+
+  .dots { display: none; gap: 8px; justify-content: center; padding-top: 18px; }
+  .dots span {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--cyan);
+    animation: blink 1.2s infinite ease-in-out;
+  }
+  .dots span:nth-child(2) { animation-delay: .2s; }
+  .dots span:nth-child(3) { animation-delay: .4s; }
+
+  .caret { display: inline-block; width: 2px; height: 1em; background: var(--cyan); margin-left: 2px; vertical-align: text-bottom; animation: caret .8s infinite; }
+
+  /* Footer features */
+  .features {
+    margin: 40px auto 0; max-width: 760px; display: flex; justify-content: space-around;
+    flex-wrap: wrap; gap: 14px; padding: 16px 22px; border-radius: 999px;
+    border: 1px solid var(--border); background: rgba(10, 14, 40, .6);
+    animation: fadeUp 1s ease both .6s;
+  }
+  .features div { display: flex; align-items: center; gap: 8px; font-size: .95rem; }
+  .features .ico { animation: pulse 2s infinite; font-size: 1.2rem; }
+
+  .signature {
+    text-align: right; margin-top: 18px; font-family: "Brush Script MT", cursive;
+    font-size: 1.5rem; color: var(--cyan); opacity: .8;
+    animation: fadeUp 1s ease both .8s;
+  }
+
+  /* ---------- Keyframes ---------- */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: none; } }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-4deg); } }
+  @keyframes blink { 0%,80%,100% { opacity: .2; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.2); } }
+  @keyframes caret { 0%,50% { opacity: 1; } 51%,100% { opacity: 0; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+  @keyframes glow { 0%,100% { box-shadow: 0 0 10px rgba(62,240,255,.4); } 50% { box-shadow: 0 0 22px rgba(62,240,255,.9); } }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="wrap">
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 52 42" aria-hidden="true">
+        <defs>
+          <linearGradient id="g" x1="0" x2="1">
+            <stop offset="0" stop-color="#3ef0ff"/>
+            <stop offset="1" stop-color="#b44dff"/>
+          </linearGradient>
+        </defs>
+        <path d="M26 10 C18 4,8 4,2 8 V38 C8 34,18 34,26 40 C34 34,44 34,50 38 V8 C44 4,34 4,26 10Z"
+              fill="none" stroke="url(#g)" stroke-width="3"/>
+        <line x1="26" y1="10" x2="26" y2="40" stroke="url(#g)" stroke-width="2.5"/>
+        <circle cx="44" cy="6" r="2" fill="#ffd34d"/>
+        <circle cx="8" cy="4" r="1.5" fill="#ffd34d"/>
+      </svg>
+      <h1>AI PDF Assistant</h1>
+    </div>
+    <div class="tagline"><b>✦</b> Upload • Ask • Get Smart Answers</div>
+  </header>
+
+  <!-- Hero image from the uploaded design -->
+  <section class="hero">
+    <img src="/static/images/image.png" alt="AI PDF Assistant - Your Personal AI PDF Assistant with a friendly robot">
+  </section>
+  <p class="hero-caption">Upload your document. Ask anything. Get intelligent answers.</p>
+
+  <!-- Interactive app -->
+  <h2 class="section-title">Try it <span>now</span></h2>
+
+  <div class="grid">
+    <!-- Step 1: Upload -->
+    <div class="card">
+      <div class="card-head">
+        <div class="icon">☁️</div>
+        <div>
+          <h2>1. Upload Your PDF</h2>
+          <p>Choose a PDF document to get started</p>
+        </div>
+      </div>
+
+      <label class="dropzone" id="dropzone">
+        <div class="pdf-image">
+            <img src="/static/images/pdf.png" alt="PDF document">
+        </div>
+        <p>Drag &amp; Drop your PDF here</p>
+        <p>or</p>
+        <span class="btn" style="margin-top:8px;padding:10px 22px;">📂 Choose File</span>
+        <input type="file" id="fileInput" accept="application/pdf" hidden>
+      </label>
+
+      <button class="btn full" id="uploadBtn">⬆ Upload PDF</button>
+
+      <div class="progress" id="progress"><div id="progressBar"></div></div>
+
+      <div class="status" id="status">
+        <strong>✔ PDF uploaded successfully!</strong>
+        <small id="fileInfo"></small>
+      </div>
+    </div>
+
+    <!-- Step 2: Ask -->
+    <div class="card">
+      <div class="card-head">
+        <div class="icon">💬</div>
+        <div>
+          <h2>2. Ask Your AI Assistant</h2>
+          <p>Ask any question about your PDF</p>
+        </div>
+      </div>
+
+      <div class="ask-row">
+        <input type="text" id="question" placeholder="🔍  Ask something about your PDF...">
+        <button class="btn" id="askBtn" disabled>Ask AI ✦</button>
+      </div>
+
+      <div class="answer-box">
+        <div class="answer-head">
+          <div class="bot-avatar">🤖</div>
+          AI Answer
+        </div>
+        <div class="dots" id="dots"><span></span><span></span><span></span></div>
+        <div class="answer-text" id="answer">
+          <div class="placeholder" id="placeholder">Your AI-generated answer will appear here...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feature bar -->
+  <div class="features">
+    <div><span class="ico">⚡</span> Fast &amp; Intelligent</div>
+    <div><span class="ico">🛡️</span> Secure &amp; Private</div>
+    <div><span class="ico">⭐</span> Powered by Llama 3.2</div>
+  </div>
+
+  <div class="signature">Smarter Search. Smarter You!</div>
+</div>
+
+<script>
+
+// 1. BACKGROUND STARS
+
+const starsEl = document.getElementById('stars');
+
+for (let i = 0; i < 70; i++) {
+    const s = document.createElement('span');
+
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.animationDelay = Math.random() * 3 + 's';
+
+    starsEl.appendChild(s);
+}
+
+// 2. HTML ELEMENTS
+
+const fileInput = document.getElementById('fileInput');
+const dropzone = document.getElementById('dropzone');
+const uploadBtn = document.getElementById('uploadBtn');
+const progress = document.getElementById('progress');
+const progressBar = document.getElementById('progressBar');
+const status = document.getElementById('status');
+const fileInfo = document.getElementById('fileInfo');
+
+const askBtn = document.getElementById('askBtn');
+const question = document.getElementById('question');
+const answer = document.getElementById('answer');
+const dots = document.getElementById('dots');
+const placeholder = document.getElementById('placeholder');
+
+let selectedFile = null;
+
+// 3. SELECT PDF
+
+fileInput.addEventListener('change', () => {
+
+    if (fileInput.files[0]) {
+        pickFile(fileInput.files[0]);
+    }
+
+});
+
+function pickFile(file) {
+
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+        alert('Please select a PDF file.');
+        return;
+    }
+
+    selectedFile = file;
+
+    status.style.display = 'none';
+    askBtn.disabled = true;
+
+    uploadBtn.textContent = '⬆ Upload ' + file.name;
+}
+
+// 4. DRAG AND DROP
+
+['dragenter', 'dragover'].forEach(ev => {
+
+    dropzone.addEventListener(ev, e => {
+        e.preventDefault();
+        dropzone.classList.add('drag');
+    });
+
+});
+
+['dragleave', 'drop'].forEach(ev => {
+
+    dropzone.addEventListener(ev, e => {
+        e.preventDefault();
+        dropzone.classList.remove('drag');
+    });
+
+});
+
+dropzone.addEventListener('drop', e => {
+
+    const file = e.dataTransfer.files[0];
+
+    if (file) {
+        pickFile(file);
+    }
+
+});
+
+// 5. UPLOAD PDF TO FASTAPI
+
+uploadBtn.addEventListener('click', uploadPDF);
+
+async function uploadPDF() {
+
+    if (!selectedFile) {
+        fileInput.click();
+        return;
+    }
+
+    uploadBtn.disabled = true;
+    askBtn.disabled = true;
+
+    uploadBtn.textContent = 'Uploading...';
+
+    progress.style.display = 'block';
+    progressBar.style.width = '40%';
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+
+    try {
+
+        const response = await fetch('http://127.0.0.1:8000/upload-pdf', {
+            method: 'POST',
+            body: formData
+        });
+
+        const responseText = await response.text();
+
+        let data;
+
+        try {
+            data = JSON.parse(responseText);
+        } catch {
+            throw new Error(
+                'Invalid server response: ' + responseText.slice(0, 200)
+            );
+        }
+
+        if (!response.ok) {
+            throw new Error(data.detail || 'PDF upload failed.');
+        }
+
+        progressBar.style.width = '100%';
+
+        fileInfo.textContent =
+            'File: ' + data.filename +
+            ' | Pages: ' + data.pages +
+            ' | Extracted characters: ' + data.characters_extracted;
+
+        status.style.display = 'block';
+
+        askBtn.disabled = false;
+
+        uploadBtn.textContent = '⬆ Upload PDF';
+
+    } catch (error) {
+
+        alert(error.message);
+
+        askBtn.disabled = true;
+
+        uploadBtn.textContent = '⬆ Upload PDF';
+
+    } finally {
+
+        uploadBtn.disabled = false;
+
+        setTimeout(() => {
+            progress.style.display = 'none';
+            progressBar.style.width = '0%';
+        }, 700);
+
+    }
+}
+
+// 6. ASK AI USING FASTAPI + OLLAMA
+
+askBtn.addEventListener('click', ask);
+
+question.addEventListener('keydown', e => {
+
+    if (e.key === 'Enter' && !askBtn.disabled) {
+        ask();
+    }
+
+});
+
+async function ask() {
+
+    const q = question.value.trim();
+
+    if (!q) {
+        question.focus();
+        return;
+    }
+
+    askBtn.disabled = true;
+
+    placeholder.style.display = 'none';
+    answer.textContent = '';
+
+    dots.style.display = 'flex';
+
+    try {
+
+        const response = await fetch('http://127.0.0.1:8000/ask-pdf', {
+
+            method: 'POST',
+
+            headers: {
+
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify({
+                question: q
+            })
+
+        });
+
+        const responseText = await response.text();
+
+        let data;
+
+        try {
+            data = JSON.parse(responseText);
+        } catch {
+            throw new Error('Invalid AI response from server.');
+        }
+
+        if (!response.ok) {
+            throw new Error(data.detail || 'Could not get AI answer.');
+        }
+
+        dots.style.display = 'none';
+
+        typeText(data.answer);
+
+    } catch (error) {
+
+        dots.style.display = 'none';
+
+        answer.textContent = error.message;
+
+    } finally {
+
+        askBtn.disabled = false;
+
+    }
+
+}
+
+// 7. TYPING ANIMATION
+
+function typeText(text) {
+
+    let i = 0;
+
+    const span = document.createElement('span');
+    const caret = document.createElement('span');
+
+    caret.className = 'caret';
+
+    answer.appendChild(span);
+    answer.appendChild(caret);
+
+    const timer = setInterval(() => {
+
+        span.textContent += text[i];
+
+        i++;
+
+        if (i >= text.length) {
+
+            clearInterval(timer);
+            caret.remove();
+
+        }
+
+    }, 25);
+
+}
+</script>
+</body>
+</html>
