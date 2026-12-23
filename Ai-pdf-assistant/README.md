@@ -146,9 +146,6 @@ The PDF Assistant uses Ollama as its local model runtime and Meta Llama 3.2 for 
 
 Users must install Ollama and download the model separately. Refer to the original model license for applicable terms.
 
-- Ollama: https://github.com/ollama/ollama
-- Llama: https://www.llama.com/
-
 Author
 
 Developed as a personal AI and full-stack development project.
