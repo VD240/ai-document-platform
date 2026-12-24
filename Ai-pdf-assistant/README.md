@@ -76,8 +76,6 @@ Prerequisites
 
 Step 1: Clone the repository
 
-git clone YOUR_GITHUB_REPOSITORY_URL
-
 cd AI-Document-Platform
 
 Step 2: Create a virtual environment
